@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gather
+          POSTGRES_PASSWORD: gather
+          POSTGRES_DB: gather
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          SESSION_SECRET: ci-only-secret-ci-only-secret-ci-only
+      - name: Migrations apply cleanly to real Postgres
+        run: npx tsx -e "process.env.DATABASE_URL='postgres://gather:gather@localhost:5432/gather'; import('./src/db/index.ts').then(m => m.getDb()).then(() => { console.log('migrated'); process.exit(0) })"

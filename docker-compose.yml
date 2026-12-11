@@ -1,0 +1,16 @@
+# Optional: run against a real Postgres instead of the embedded one.
+#   docker compose up -d
+#   DATABASE_URL=postgres://gather:gather@localhost:5432/gather npm run dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gather
+      POSTGRES_PASSWORD: gather
+      POSTGRES_DB: gather
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
